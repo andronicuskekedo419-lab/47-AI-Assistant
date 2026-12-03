@@ -184,6 +184,7 @@ class Dashboard:
                     self.memory_value.config(text=f"{self.assistant.memory.count()} saved items")
                     self._set_busy(False)
                 elif event == "voice_text":
+                    self._set_busy(False)
                     self.entry.delete(0, "end")
                     self.entry.insert(0, payload)
                     self._send_text()
@@ -214,12 +215,17 @@ class Dashboard:
         self.entry.delete(0, "end")
         self._append_message("YOU", message)
         self._set_busy(True)
-        threading.Thread(target=self._respond, args=(message,), daemon=True).start()
+        speak_reply = self.speech_enabled.get()
+        threading.Thread(
+            target=self._respond,
+            args=(message, speak_reply),
+            daemon=True
+        ).start()
 
-    def _respond(self, message):
+    def _respond(self, message, speak_reply):
         try:
             response = self.assistant.respond(message)
-            if self.speech_enabled.get() and self.speaker:
+            if speak_reply and self.speaker:
                 self.speaker.speak(response)
             self.events.put(("reply", response))
         except Exception as error:
