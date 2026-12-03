@@ -1,8 +1,4 @@
-"""47 desktop dashboard.
-
-Uses Python's standard-library Tkinter UI and the existing 47 assistant,
-Ollama client, local memory and Piper voice modules.
-"""
+"""47 desktop dashboard using Gemini intelligence and local Piper voice."""
 
 import queue
 import threading
@@ -12,7 +8,6 @@ from tkinter import scrolledtext
 from core.assistant import Assistant
 from voice.listener import VoiceListener
 from voice.speaker import VoiceSpeaker
-
 
 BG = "#07111d"
 PANEL = "#0c1b2b"
@@ -31,17 +26,15 @@ class Dashboard:
         self.root.geometry("1120x760")
         self.root.minsize(850, 620)
         self.root.configure(bg=BG)
-
         self.events = queue.Queue()
         self.assistant = None
         self.speaker = None
         self.listener = None
         self.busy = False
         self.speech_enabled = tk.BooleanVar(value=True)
-
         self._build_interface()
         self._set_status("INITIALISING", MUTED)
-        self._append_message("47", "Starting local assistant services. Please wait.")
+        self._append_message("47", "Starting Gemini AI and local voice services.")
         threading.Thread(target=self._initialise_services, daemon=True).start()
         self.root.after(100, self._process_events)
         self.root.protocol("WM_DELETE_WINDOW", self._close)
@@ -49,21 +42,11 @@ class Dashboard:
     def _build_interface(self):
         header = tk.Frame(self.root, bg=BG)
         header.pack(fill="x", padx=24, pady=(20, 12))
-
         brand = tk.Frame(header, bg=BG)
         brand.pack(side="left")
-        tk.Label(
-            brand, text="47", bg=BG, fg=CYAN,
-            font=("Segoe UI", 30, "bold")
-        ).pack(side="left")
-        tk.Label(
-            brand, text="  PERSONAL AI", bg=BG, fg=TEXT,
-            font=("Segoe UI", 13, "bold")
-        ).pack(side="left", pady=(10, 0))
-        tk.Label(
-            header, text="LOCAL • PRIVATE • VOICE ENABLED",
-            bg=BG, fg=MUTED, font=("Segoe UI", 9, "bold")
-        ).pack(side="right", pady=16)
+        tk.Label(brand, text="47", bg=BG, fg=CYAN, font=("Segoe UI", 30, "bold")).pack(side="left")
+        tk.Label(brand, text="  PERSONAL AI", bg=BG, fg=TEXT, font=("Segoe UI", 13, "bold")).pack(side="left", pady=(10, 0))
+        tk.Label(header, text="GEMINI INTELLIGENCE • LOCAL VOICE", bg=BG, fg=MUTED, font=("Segoe UI", 9, "bold")).pack(side="right", pady=16)
 
         statusbar = tk.Frame(self.root, bg=PANEL, highlightbackground="#17364b", highlightthickness=1)
         statusbar.pack(fill="x", padx=24, pady=(0, 16))
@@ -71,23 +54,21 @@ class Dashboard:
         self.status_dot.pack(side="left", padx=(14, 7), pady=11)
         self.status_label = tk.Label(statusbar, text="INITIALISING", bg=PANEL, fg=MUTED, font=("Segoe UI", 9, "bold"))
         self.status_label.pack(side="left", pady=11)
-        self.model_label = tk.Label(statusbar, text="OLLAMA  •  qwen3:1.7b", bg=PANEL, fg=MUTED, font=("Segoe UI", 9))
+        self.model_label = tk.Label(statusbar, text="GEMINI API", bg=PANEL, fg=MUTED, font=("Segoe UI", 9))
         self.model_label.pack(side="right", padx=14)
 
         body = tk.Frame(self.root, bg=BG)
         body.pack(fill="both", expand=True, padx=24, pady=(0, 16))
-
         side = tk.Frame(body, bg=PANEL, width=220, highlightbackground="#17364b", highlightthickness=1)
         side.pack(side="left", fill="y", padx=(0, 14))
         side.pack_propagate(False)
-
         tk.Label(side, text="SYSTEM STATUS", bg=PANEL, fg=CYAN, font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=16, pady=(18, 12))
-        self.ollama_value = self._side_value(side, "AI ENGINE", "Connecting...")
+        self.ai_value = self._side_value(side, "AI ENGINE", "Checking Gemini...")
         self.voice_value = self._side_value(side, "VOICE OUTPUT", "Loading...")
         self.memory_value = self._side_value(side, "LOCAL MEMORY", "Available")
         tk.Frame(side, bg="#1a3549", height=1).pack(fill="x", padx=14, pady=16)
         tk.Label(side, text="CAPABILITIES", bg=PANEL, fg=CYAN, font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=16, pady=(0, 10))
-        for item in ("Local AI chat", "Conversation context", "Approved memory", "Voice input / output", "Action approval framework"):
+        for item in ("Gemini AI conversation", "Conversation context", "Approved local memory", "Piper voice input / output", "Action approval framework"):
             tk.Label(side, text="•  " + item, bg=PANEL, fg=MUTED, font=("Segoe UI", 9), anchor="w").pack(fill="x", padx=16, pady=5)
         tk.Label(side, text="Actions that affect your files or accounts must require your approval.", wraplength=180, justify="left", bg=PANEL, fg=MUTED, font=("Segoe UI", 8)).pack(side="bottom", anchor="w", padx=16, pady=16)
 
@@ -97,18 +78,11 @@ class Dashboard:
         chat_head.pack(fill="x", padx=18, pady=(16, 10))
         tk.Label(chat_head, text="CONVERSATION", bg=PANEL, fg=TEXT, font=("Segoe UI", 11, "bold")).pack(side="left")
         tk.Checkbutton(chat_head, text="Speak replies", variable=self.speech_enabled, bg=PANEL, fg=MUTED, selectcolor=PANEL_ALT, activebackground=PANEL, activeforeground=TEXT, font=("Segoe UI", 9)).pack(side="right")
-
-        self.chat = scrolledtext.ScrolledText(
-            chat_panel, wrap="word", state="disabled",
-            bg="#081522", fg=TEXT, insertbackground=CYAN,
-            relief="flat", borderwidth=0, padx=16, pady=14,
-            font=("Segoe UI", 10), spacing1=4, spacing3=8
-        )
+        self.chat = scrolledtext.ScrolledText(chat_panel, wrap="word", state="disabled", bg="#081522", fg=TEXT, insertbackground=CYAN, relief="flat", borderwidth=0, padx=16, pady=14, font=("Segoe UI", 10), spacing1=4, spacing3=8)
         self.chat.pack(fill="both", expand=True, padx=14, pady=(0, 12))
         self.chat.tag_config("user", foreground=CYAN, font=("Segoe UI", 10, "bold"))
         self.chat.tag_config("assistant", foreground=GREEN, font=("Segoe UI", 10, "bold"))
         self.chat.tag_config("body", foreground=TEXT)
-
         composer = tk.Frame(chat_panel, bg=PANEL)
         composer.pack(fill="x", padx=14, pady=(0, 14))
         self.entry = tk.Entry(composer, bg=PANEL_ALT, fg=TEXT, insertbackground=CYAN, relief="flat", font=("Segoe UI", 11))
@@ -118,9 +92,7 @@ class Dashboard:
         self.send_button.pack(side="right")
         self.listen_button = tk.Button(chat_panel, text="🎙  LISTEN ONCE", command=self._listen_once, bg=PANEL_ALT, fg=CYAN, activebackground="#17364b", relief="flat", font=("Segoe UI", 9, "bold"), pady=10, cursor="hand2")
         self.listen_button.pack(anchor="e", padx=14, pady=(0, 14))
-
-        footer = tk.Label(self.root, text="47 AI ASSISTANT  •  RUNNING LOCALLY ON THIS COMPUTER", bg=BG, fg="#567184", font=("Segoe UI", 8))
-        footer.pack(pady=(0, 12))
+        tk.Label(self.root, text="47 AI ASSISTANT  •  GEMINI CLOUD AI + LOCAL VOICE AND MEMORY", bg=BG, fg="#567184", font=("Segoe UI", 8)).pack(pady=(0, 12))
 
     def _side_value(self, parent, label, value):
         block = tk.Frame(parent, bg=PANEL)
@@ -146,11 +118,8 @@ class Dashboard:
         try:
             assistant = Assistant()
             connection = assistant.ai.check_connection()
-            if not connection.get("connected"):
-                self.events.put(("init_error", connection.get("error", "Ollama is not running.")))
-                return
-            if not connection.get("model_available"):
-                self.events.put(("init_error", "The configured Ollama model is not installed."))
+            if not connection.get("connected") or not connection.get("model_available"):
+                self.events.put(("init_error", connection.get("error", "Gemini is not available.")))
                 return
             try:
                 speaker = VoiceSpeaker()
@@ -169,14 +138,14 @@ class Dashboard:
                 if event == "ready":
                     self.assistant, self.speaker, voice_status = payload
                     self._set_status("ONLINE", GREEN)
-                    self.ollama_value.config(text="Connected • qwen3:1.7b", fg=GREEN)
+                    self.ai_value.config(text="Gemini API connected", fg=GREEN)
                     self.voice_value.config(text=voice_status, fg=GREEN if self.speaker else RED)
                     self.memory_value.config(text=f"{self.assistant.memory.count()} saved items", fg=TEXT)
-                    self._append_message("47", "I'm online and ready, Andronicus. You can chat with me or use the microphone button.")
+                    self._append_message("47", "I'm online and ready. Gemini is connected, and your local voice and memory are available.")
                     self._set_busy(False)
                 elif event == "init_error":
-                    self._set_status("OFFLINE", RED)
-                    self.ollama_value.config(text="Connection failed", fg=RED)
+                    self._set_status("SETUP REQUIRED", RED)
+                    self.ai_value.config(text="Gemini unavailable", fg=RED)
                     self.voice_value.config(text="Not initialised", fg=RED)
                     self._append_message("SYSTEM", payload)
                 elif event == "reply":
@@ -215,12 +184,7 @@ class Dashboard:
         self.entry.delete(0, "end")
         self._append_message("YOU", message)
         self._set_busy(True)
-        speak_reply = self.speech_enabled.get()
-        threading.Thread(
-            target=self._respond,
-            args=(message, speak_reply),
-            daemon=True
-        ).start()
+        threading.Thread(target=self._respond, args=(message, self.speech_enabled.get()), daemon=True).start()
 
     def _respond(self, message, speak_reply):
         try:
