@@ -43,7 +43,7 @@ class OllamaClient:
 
             model_available = any(
                 name == self.model
-                or name.split(":")[0] == self.model.split(":")[0]
+                or name.startswith(self.model + ":")
                 for name in available_models
             )
 
