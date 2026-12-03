@@ -15,16 +15,16 @@ def main():
     router = CommandRouter(assistant)
     connection = assistant.ai.check_connection()
 
-    if not connection["connected"]:
-        print("\n[ERROR] Cannot connect to Ollama.")
+    if not connection.get("connected"):
+        print("\n[ERROR] Cannot connect to Gemini.")
         print(connection.get("error", "Unknown error"))
         return
 
-    if not connection["model_available"]:
-        print("\n[ERROR] Configured AI model is unavailable.")
+    if not connection.get("model_available"):
+        print("\n[ERROR] Configured Gemini model is unavailable.")
         return
 
-    print("\n[ONLINE] Local AI connection established.")
+    print("\n[ONLINE] Gemini API connection established.")
     print(f"[MODEL] {assistant.ai.model}")
 
     try:
